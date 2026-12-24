@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { usePlayerLayout } from '../hooks/usePlayerLayout';
 import type { VOD, GameEntry, PartInfo, PlayerState } from '../types';
 import Loading from '../utils/Loading';
+import { convertTimestamp } from '../utils/helpers';
 import { getResumePosition, saveResumePosition, clearResumePosition } from '../utils/positionStorage';
 import BaseVod from './BaseVod';
 import type { ChatProps } from './Chat';
@@ -72,20 +73,43 @@ export default function Games(props: GamesProps) {
     }
 
     const search = new URLSearchParams(location.search);
-    const game_id = search.get('game_id') !== null ? parseInt(search.get('game_id')!) : undefined;
-    const index = vod.games.findIndex((game) => parseInt(game.id) === game_id);
+    const gameIdParam = search.get('game_id');
+
+    const indexByParam =
+      gameIdParam === null
+        ? -1
+        : vod.games.findIndex(
+            (game) => String(game.id) === gameIdParam || String(game.game_id ?? '') === gameIdParam,
+          );
+
+    const timestampQuery = search.get('t');
+    const fullVodOffset = timestampQuery !== null ? convertTimestamp(timestampQuery) : 0;
+
+    let selectedIndex = indexByParam === -1 ? 0 : indexByParam;
+
+    if (fullVodOffset > 0) {
+      const containingIndex = vod.games.findIndex((game) => {
+        const start = Number(game.start);
+        return fullVodOffset >= start && fullVodOffset < start + game.duration;
+      });
+      if (containingIndex !== -1) {
+        selectedIndex = containingIndex;
+      }
+      const start = Number(vod.games[selectedIndex].start);
+      setPart({ part: selectedIndex + 1, timestamp: Math.max(0, fullVodOffset - start) });
+      return;
+    }
 
     let savedTimestamp = 0;
-    const selectedGameIndex = index === -1 ? 0 : index;
-    const selectedGameId = vod.games[selectedGameIndex].id;
+    const selectedGameId = vod.games[selectedIndex].id;
     const savedPosition = getResumePosition(selectedGameId, 'game_', props.channel);
     if (savedPosition !== null) {
       savedTimestamp = savedPosition;
     }
 
-    setPart({ part: index === -1 ? 1 : index + 1, timestamp: savedTimestamp });
+    setPart({ part: selectedIndex + 1, timestamp: savedTimestamp });
     return;
-  }, [vod, location.search]);
+  }, [vod, location.search, props.channel]);
 
   const lastSaveRef = useRef<number>(0);
 
