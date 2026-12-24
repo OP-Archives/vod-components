@@ -38,6 +38,8 @@ export interface Chapter {
 
 export interface GameEntry {
   id: string;
+  /** Twitch / IGDB category id (e.g. 32982 for GTA V); used in share URLs `?game_id=` */
+  game_id?: string;
   game_name: string;
   video_id: string;
   start: string;

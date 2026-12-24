@@ -1,14 +1,5 @@
 import { parse } from 'tinyduration';
 
-export const convertTimestamp = (timestamp: string): number => {
-  try {
-    const duration = parse(`PT${timestamp.toUpperCase()}`);
-    return (duration?.hours || 0) * 60 * 60 + (duration?.minutes || 0) * 60 + (duration?.seconds || 0);
-  } catch {
-    return 0;
-  }
-};
-
 export const toSeconds = (hms: string): number => {
   var p = hms.split(':'),
     s = 0,
@@ -20,6 +11,22 @@ export const toSeconds = (hms: string): number => {
   }
 
   return s;
+};
+
+export const convertTimestamp = (timestamp: string): number => {
+  const trimmed = timestamp.trim();
+  if (/^\d+$/.test(trimmed)) {
+    return parseInt(trimmed, 10);
+  }
+  if (trimmed.includes(':')) {
+    return toSeconds(trimmed);
+  }
+  try {
+    const duration = parse(`PT${trimmed.toUpperCase()}`);
+    return (duration?.hours || 0) * 60 * 60 + (duration?.minutes || 0) * 60 + (duration?.seconds || 0);
+  } catch {
+    return 0;
+  }
 };
 
 export const toHMS = (secs: number): string => {
